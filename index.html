@@ -1,0 +1,1480 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ақпаратты Визуализация Викторинасы</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+            background: #0a0a1a;
+            color: white;
+        }
+
+        /* Космический фон */
+        .space-background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -2;
+            background: 
+                radial-gradient(circle at 20% 30%, rgba(20, 20, 60, 0.8) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(40, 20, 80, 0.6) 0%, transparent 50%),
+                linear-gradient(180deg, #0a0a1a 0%, #1a1a2e 100%);
+        }
+
+        .stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+
+        .star {
+            position: absolute;
+            background-color: white;
+            border-radius: 50%;
+            animation: twinkle 3s infinite alternate;
+        }
+
+        @keyframes twinkle {
+            0% { opacity: 0.3; }
+            100% { opacity: 1; }
+        }
+
+        /* Эффект неонового свечения */
+        .neon-glow {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100vw;
+            height: 100vh;
+            background: 
+                radial-gradient(circle at center, rgba(108, 99, 255, 0.1) 0%, transparent 70%),
+                radial-gradient(circle at 30% 20%, rgba(139, 92, 246, 0.08) 0%, transparent 50%),
+                radial-gradient(circle at 70% 80%, rgba(236, 72, 153, 0.06) 0%, transparent 50%);
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Заголовок */
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 40px 30px;
+            background: rgba(16, 16, 32, 0.7);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            border: 1px solid rgba(108, 99, 255, 0.3);
+            box-shadow: 
+                0 8px 32px rgba(0, 0, 0, 0.4),
+                0 0 0 1px rgba(255, 255, 255, 0.05),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.05), transparent);
+            animation: shimmer 8s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+
+        .title {
+            font-size: 3.8rem;
+            background: linear-gradient(135deg, #fff 0%, #a5b4fc 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 15px;
+            text-shadow: 0 0 30px rgba(108, 99, 255, 0.5);
+            font-weight: 800;
+            letter-spacing: -1px;
+            position: relative;
+            animation: titleFloat 4s ease-in-out infinite;
+        }
+
+        @keyframes titleFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .subtitle {
+            color: #a5b4fc;
+            font-size: 1.4rem;
+            opacity: 0.9;
+            line-height: 1.6;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        /* Игровое поле с коробками */
+        .game-board {
+            background: rgba(16, 16, 32, 0.7);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            padding: 40px 30px;
+            margin-bottom: 30px;
+            border: 1px solid rgba(108, 99, 255, 0.2);
+            box-shadow: 
+                0 20px 60px rgba(0, 0, 0, 0.5),
+                0 0 0 1px rgba(255, 255, 255, 0.05),
+                inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .game-board::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(45deg, transparent, rgba(108, 99, 255, 0.05), transparent);
+            pointer-events: none;
+        }
+
+        .boxes-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 16px;
+            margin-top: 30px;
+        }
+
+        @media (max-width: 1024px) {
+            .boxes-grid {
+                grid-template-columns: repeat(5, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .boxes-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+
+        @media (max-width: 480px) {
+            .boxes-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        .box {
+            aspect-ratio: 1;
+            background: linear-gradient(145deg, #1e1b4b, #312e81);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            position: relative;
+            overflow: hidden;
+            border: 2px solid rgba(108, 99, 255, 0.4);
+            box-shadow: 
+                0 8px 24px rgba(0, 0, 0, 0.3),
+                0 0 0 1px rgba(255, 255, 255, 0.05),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        }
+
+        .box::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transition: left 0.7s;
+        }
+
+        .box:hover {
+            transform: translateY(-8px) scale(1.05);
+            border-color: #818cf8;
+            box-shadow: 
+                0 20px 40px rgba(108, 99, 255, 0.3),
+                0 0 30px rgba(108, 99, 255, 0.2),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        }
+
+        .box:hover::before {
+            left: 100%;
+        }
+
+        .box:active {
+            transform: translateY(-4px) scale(1.02);
+        }
+
+        .box-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #c7d2fe;
+            text-shadow: 0 0 15px rgba(199, 210, 254, 0.5);
+            z-index: 1;
+            position: relative;
+        }
+
+        .box.opened {
+            background: linear-gradient(145deg, #0f766e, #134e4a);
+            border-color: #2dd4bf;
+            cursor: default;
+            transform: scale(0.95);
+            box-shadow: 
+                0 4px 20px rgba(45, 212, 191, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        }
+
+        .box.opened .box-number {
+            opacity: 0.4;
+            filter: blur(1px);
+        }
+
+        .box.opened::after {
+            content: '✓';
+            position: absolute;
+            color: #2dd4bf;
+            font-size: 2.5rem;
+            font-weight: bold;
+            text-shadow: 0 0 20px rgba(45, 212, 191, 0.8);
+        }
+
+        .box.current {
+            animation: boxPulse 2s infinite;
+            border-color: #60a5fa;
+            box-shadow: 
+                0 0 30px rgba(96, 165, 250, 0.6),
+                0 0 60px rgba(96, 165, 250, 0.3);
+        }
+
+        @keyframes boxPulse {
+            0%, 100% { 
+                box-shadow: 
+                    0 0 30px rgba(96, 165, 250, 0.6),
+                    0 0 60px rgba(96, 165, 250, 0.3);
+            }
+            50% { 
+                box-shadow: 
+                    0 0 40px rgba(96, 165, 250, 0.8),
+                    0 0 80px rgba(96, 165, 250, 0.4);
+            }
+        }
+
+        /* Статистика */
+        .stats-bar {
+            display: flex;
+            justify-content: space-between;
+            background: rgba(16, 16, 32, 0.8);
+            padding: 25px;
+            border-radius: 20px;
+            margin-bottom: 40px;
+            border: 1px solid rgba(108, 99, 255, 0.2);
+            box-shadow: 
+                0 8px 32px rgba(0, 0, 0, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        }
+
+        .stat-item {
+            text-align: center;
+            flex: 1;
+            position: relative;
+            padding: 0 15px;
+        }
+
+        .stat-item:not(:last-child)::after {
+            content: '';
+            position: absolute;
+            right: 0;
+            top: 20%;
+            height: 60%;
+            width: 1px;
+            background: linear-gradient(to bottom, transparent, rgba(108, 99, 255, 0.3), transparent);
+        }
+
+        .stat-value {
+            font-size: 3rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #a5b4fc, #818cf8);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 20px rgba(165, 180, 252, 0.3);
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: #94a3b8;
+            font-size: 1rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Экран вопроса */
+        .question-screen {
+            display: none;
+            animation: slideIn 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(40px) scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .question-card {
+            background: rgba(16, 16, 32, 0.85);
+            backdrop-filter: blur(30px);
+            border-radius: 28px;
+            padding: 50px 40px;
+            border: 1px solid rgba(108, 99, 255, 0.3);
+            box-shadow: 
+                0 25px 80px rgba(0, 0, 0, 0.6),
+                0 0 0 1px rgba(255, 255, 255, 0.08),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .question-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: conic-gradient(from 0deg, transparent, rgba(108, 99, 255, 0.1), transparent);
+            animation: rotate 20s linear infinite;
+            pointer-events: none;
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .question-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 40px;
+            padding-bottom: 25px;
+            border-bottom: 1px solid rgba(108, 99, 255, 0.2);
+            position: relative;
+            z-index: 1;
+        }
+
+        .question-number {
+            font-size: 1.3rem;
+            color: #60a5fa;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .timer {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #f0abfc;
+            background: rgba(240, 171, 252, 0.1);
+            padding: 12px 28px;
+            border-radius: 50px;
+            border: 2px solid rgba(240, 171, 252, 0.2);
+            box-shadow: 0 0 20px rgba(240, 171, 252, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .timer::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            animation: timerShine 3s infinite;
+        }
+
+        @keyframes timerShine {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+
+        .timer.warning {
+            color: #f87171;
+            background: rgba(248, 113, 113, 0.1);
+            border-color: rgba(248, 113, 113, 0.3);
+            box-shadow: 0 0 30px rgba(248, 113, 113, 0.3);
+            animation: timerPulse 1s infinite;
+        }
+
+        @keyframes timerPulse {
+            0%, 100% { 
+                box-shadow: 0 0 30px rgba(248, 113, 113, 0.3);
+            }
+            50% { 
+                box-shadow: 0 0 40px rgba(248, 113, 113, 0.5);
+            }
+        }
+
+        .question-text {
+            font-size: 2rem;
+            line-height: 1.6;
+            margin-bottom: 50px;
+            text-align: center;
+            color: #f1f5f9;
+            font-weight: 500;
+            position: relative;
+            z-index: 1;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .answers-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 24px;
+            margin-bottom: 40px;
+            position: relative;
+            z-index: 1;
+        }
+
+        @media (max-width: 768px) {
+            .answers-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .answer-btn {
+            background: rgba(30, 27, 75, 0.7);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(108, 99, 255, 0.3);
+            border-radius: 18px;
+            padding: 30px 25px;
+            font-size: 1.3rem;
+            color: #e2e8f0;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            font-weight: 500;
+        }
+
+        .answer-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transition: left 0.6s;
+        }
+
+        .answer-btn:hover:not(:disabled) {
+            background: rgba(108, 99, 255, 0.2);
+            border-color: #818cf8;
+            transform: translateY(-6px);
+            box-shadow: 
+                0 15px 35px rgba(0, 0, 0, 0.4),
+                0 0 20px rgba(108, 99, 255, 0.3);
+        }
+
+        .answer-btn:hover:not(:disabled)::before {
+            left: 100%;
+        }
+
+        .answer-btn:active:not(:disabled) {
+            transform: translateY(-3px);
+        }
+
+        .answer-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        .answer-btn.correct {
+            background: linear-gradient(135deg, rgba(34, 197, 94, 0.2), rgba(21, 128, 61, 0.2));
+            border-color: #22c55e;
+            color: #bbf7d0;
+            animation: correctPulse 0.8s ease;
+            box-shadow: 0 0 30px rgba(34, 197, 94, 0.4);
+        }
+
+        @keyframes correctPulse {
+            0%, 100% { 
+                box-shadow: 0 0 30px rgba(34, 197, 94, 0.4);
+                transform: scale(1);
+            }
+            50% { 
+                box-shadow: 0 0 50px rgba(34, 197, 94, 0.6);
+                transform: scale(1.03);
+            }
+        }
+
+        .answer-btn.wrong {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.2), rgba(185, 28, 28, 0.2));
+            border-color: #ef4444;
+            color: #fecaca;
+            animation: wrongShake 0.5s ease;
+        }
+
+        @keyframes wrongShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        .answer-btn.hidden {
+            opacity: 0.3;
+            pointer-events: none;
+            filter: blur(2px);
+            transform: none !important;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 25px;
+            margin-top: 40px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .btn {
+            padding: 18px 45px;
+            font-size: 1.2rem;
+            border: none;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            font-weight: 600;
+            position: relative;
+            overflow: hidden;
+            min-width: 200px;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.7s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 
+                0 10px 40px rgba(99, 102, 241, 0.4),
+                0 0 0 1px rgba(255, 255, 255, 0.05);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-5px) scale(1.05);
+            box-shadow: 
+                0 20px 50px rgba(99, 102, 241, 0.5),
+                0 0 30px rgba(99, 102, 241, 0.3);
+        }
+
+        .btn-primary:hover:not(:disabled)::before {
+            left: 100%;
+        }
+
+        .btn-secondary {
+            background: rgba(108, 99, 255, 0.15);
+            color: #a5b4fc;
+            border: 2px solid rgba(108, 99, 255, 0.3);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: rgba(108, 99, 255, 0.25);
+            transform: translateY(-5px);
+            box-shadow: 
+                0 15px 40px rgba(108, 99, 255, 0.3),
+                0 0 20px rgba(108, 99, 255, 0.2);
+        }
+
+        .btn-secondary:hover:not(:disabled)::before {
+            left: 100%;
+        }
+
+        /* Экран результатов */
+        .results-screen {
+            display: none;
+            text-align: center;
+            animation: fadeIn 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes fadeIn {
+            from { 
+                opacity: 0; 
+                transform: scale(0.9);
+            }
+            to { 
+                opacity: 1; 
+                transform: scale(1);
+            }
+        }
+
+        .trophy {
+            font-size: 10rem;
+            margin-bottom: 40px;
+            animation: trophyFloat 4s ease-in-out infinite;
+            filter: drop-shadow(0 0 40px rgba(255, 215, 0, 0.6));
+            position: relative;
+        }
+
+        @keyframes trophyFloat {
+            0%, 100% { 
+                transform: translateY(0) rotate(-5deg); 
+            }
+            50% { 
+                transform: translateY(-30px) rotate(5deg); 
+            }
+        }
+
+        .final-score {
+            font-size: 6rem;
+            background: linear-gradient(135deg, #fbbf24, #f59e0b);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin: 30px 0;
+            text-shadow: 0 0 40px rgba(251, 191, 36, 0.4);
+            font-weight: 900;
+            animation: scoreReveal 1.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes scoreReveal {
+            from {
+                opacity: 0;
+                transform: scale(0.5) rotate(-180deg);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) rotate(0);
+            }
+        }
+
+        .result-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 25px;
+            margin: 50px 0;
+        }
+
+        .result-stat {
+            background: rgba(16, 16, 32, 0.8);
+            backdrop-filter: blur(20px);
+            padding: 35px 25px;
+            border-radius: 20px;
+            border: 1px solid rgba(108, 99, 255, 0.2);
+            box-shadow: 
+                0 10px 40px rgba(0, 0, 0, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            animation: statAppear 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+            opacity: 0;
+            transform: translateY(30px);
+        }
+
+        .result-stat:nth-child(1) { animation-delay: 0.1s; }
+        .result-stat:nth-child(2) { animation-delay: 0.2s; }
+        .result-stat:nth-child(3) { animation-delay: 0.3s; }
+
+        @keyframes statAppear {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result-value {
+            font-size: 3rem;
+            font-weight: 800;
+            color: #60a5fa;
+            margin-bottom: 15px;
+            text-shadow: 0 0 20px rgba(96, 165, 250, 0.3);
+        }
+
+        .result-label {
+            color: #94a3b8;
+            font-size: 1.1rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Анимации */
+        @keyframes boxOpen {
+            0% { 
+                transform: scale(1) rotate(0deg); 
+                box-shadow: 0 0 0 rgba(108, 99, 255, 0);
+            }
+            50% { 
+                transform: scale(1.15) rotate(10deg); 
+                box-shadow: 0 0 60px rgba(108, 99, 255, 0.6);
+            }
+            100% { 
+                transform: scale(1) rotate(0deg); 
+                box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+            }
+        }
+
+        .box-opening {
+            animation: boxOpen 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .confetti {
+            position: fixed;
+            width: 15px;
+            height: 15px;
+            pointer-events: none;
+            z-index: 1000;
+            border-radius: 50%;
+        }
+
+        @keyframes confettiFall {
+            0% {
+                transform: translateY(-100vh) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(100vh) rotate(720deg);
+                opacity: 0;
+            }
+        }
+
+        /* Медиа запросы для мобильных */
+        @media (max-width: 768px) {
+            .title {
+                font-size: 2.8rem;
+            }
+            
+            .subtitle {
+                font-size: 1.2rem;
+            }
+            
+            .stat-value {
+                font-size: 2.5rem;
+            }
+            
+            .question-text {
+                font-size: 1.6rem;
+            }
+            
+            .final-score {
+                font-size: 4rem;
+            }
+            
+            .trophy {
+                font-size: 7rem;
+            }
+            
+            .result-stats {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .title {
+                font-size: 2.2rem;
+            }
+            
+            .boxes-grid {
+                gap: 12px;
+            }
+            
+            .box {
+                border-radius: 12px;
+            }
+            
+            .box-number {
+                font-size: 1.6rem;
+            }
+            
+            .stats-bar {
+                flex-direction: column;
+                gap: 25px;
+            }
+            
+            .stat-item:not(:last-child)::after {
+                display: none;
+            }
+            
+            .btn {
+                min-width: 160px;
+                padding: 16px 30px;
+                font-size: 1.1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="space-background"></div>
+    <div class="stars" id="stars"></div>
+    <div class="neon-glow"></div>
+
+    <div class="container">
+        <!-- Главный экран с коробками -->
+        <div id="mainScreen">
+            <div class="header">
+                <h1 class="title">📊 Ақпаратты Визуализация Викторинасы</h1>
+                <p class="subtitle">30 қорапты ашып, сұрақтарға жауап бер! Әрбір қорап - жаңа сынақ</p>
+            </div>
+
+            <div class="stats-bar">
+                <div class="stat-item">
+                    <div class="stat-value" id="remainingBoxes">30</div>
+                    <div class="stat-label">Қалған қораптар</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="currentScore">0</div>
+                    <div class="stat-label">Есеп</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="correctAnswers">0</div>
+                    <div class="stat-label">Дұрыс жауап</div>
+                </div>
+            </div>
+
+            <div class="game-board">
+                <h2 style="text-align: center; color: #a5b4fc; margin-bottom: 25px; font-size: 1.6rem;">
+                    🎁 Ашу үшін қорапты таңдаңыз
+                </h2>
+                <div class="boxes-grid" id="boxesGrid">
+                    <!-- Коробки будут сгенерированы через JavaScript -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Экран вопроса -->
+        <div class="question-screen" id="questionScreen">
+            <div class="question-card">
+                <div class="question-header">
+                    <div class="question-number">Қорап №<span id="boxNumber">1</span> сұрағы</div>
+                    <div class="timer" id="timer">15</div>
+                </div>
+                
+                <div class="question-text" id="questionText">
+                    Сұрақ жүктелуде...
+                </div>
+
+                <div class="answers-grid" id="answersGrid">
+                    <!-- Варианты ответов появятся здесь -->
+                </div>
+
+                <div class="controls">
+                    <button class="btn btn-secondary" id="hintBtn" onclick="useHint()">💡 Көмек</button>
+                    <button class="btn btn-primary" id="nextBtn" style="display: none;" onclick="nextQuestion()">Келесі →</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Экран результатов -->
+        <div class="results-screen" id="resultsScreen">
+            <div class="trophy" id="trophyIcon">🏆</div>
+            <h1 style="color: #a5b4fc; margin-bottom: 15px; font-size: 2.5rem;">Викторина аяқталды!</h1>
+            <p style="color: #94a3b8; margin-bottom: 40px; font-size: 1.3rem; line-height: 1.6;">
+                Сіз барлық қораптарды ашып, барлық сынақтардан өттіңіз!
+            </p>
+            
+            <div class="final-score" id="finalScore">0</div>
+            
+            <div class="result-stats">
+                <div class="result-stat">
+                    <div class="result-value" id="totalCorrect">0</div>
+                    <div class="result-label">Дұрыс жауаптар</div>
+                </div>
+                <div class="result-stat">
+                    <div class="result-value" id="accuracy">0%</div>
+                    <div class="result-label">Дәлдік</div>
+                </div>
+                <div class="result-stat">
+                    <div class="result-value" id="totalTime">0с</div>
+                    <div class="result-label">Жалпы уақыт</div>
+                </div>
+            </div>
+
+            <button class="btn btn-primary" onclick="restartGame()" style="margin-top: 50px;">
+                🔄 Қайта ойнау
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // База вопросов (30 вопросов на казахском) - оставляем без изменений
+        const questions = [
+            { 
+                question: "Ақпаратты визуализациялау дегеніміз не?",
+                answers: ["Ақпаратты мәтінмен беру", "Ақпаратты дыбыспен жеткізу", "Ақпаратты графикалық түрде көрсету", "Ақпаратты сақтау тәсілі"],
+                correct: 2,
+                points: 10
+            },
+            {
+                question: "Визуализацияның негізгі мақсаты:",
+                answers: ["Ақпаратты жасыру", "Ақпаратты тез әрі түсінікті жеткізу", "Ақпаратты күрделендіру", "Тек безендіру үшін"],
+                correct: 1,
+                points: 10
+            },
+            {
+                question: "Визуализация қандай түрлерді қамтиды?",
+                answers: ["Тек мәтін", "Тек сандар", "Диаграмма, график, кесте, карта", "Тек сурет"],
+                correct: 2,
+                points: 10
+            },
+            {
+                question: "Адам қай ақпаратты тез қабылдайды?",
+                answers: ["Мәтіндік", "Аудио", "Визуалды", "Сандық"],
+                correct: 2,
+                points: 10
+            },
+            {
+                question: "Визуализацияның алғашқы үлгілері:",
+                answers: ["Кітаптар", "Карталар мен сызбалар", "Газеттер", "Компьютерлер"],
+                correct: 1,
+                points: 10
+            },
+            {
+                question: "XVII–XVIII ғасырларда не дами бастады?",
+                answers: ["Медицина", "География", "Статистика", "Әдебиет"],
+                correct: 2,
+                points: 10
+            },
+            {
+                question: "Сызықтық және бағандық диаграммаларды енгізген:",
+                answers: ["Ньютон", "Дарвин", "Уильям Плейфэр", "Эйнштейн"],
+                correct: 2,
+                points: 10
+            },
+            {
+                question: "Компьютерлік технологиялар визуализацияны қалай өзгертті?",
+                answers: ["Азайтты", "Тоқтатты", "Жаңа деңгейге көтерді", "Қиындатты"],
+                correct: 2,
+                points: 10
+            },
+            {
+                question: "Интерактивті визуализация дегеніміз:",
+                answers: ["Басып шығарылатын график", "Қолданушымен өзара әрекеттесетін визуализация", "Тек сурет", "Қарапайым кесте"],
+                correct: 1,
+                points: 15
+            },
+            {
+                question: "Визуализацияның маңызына НЕ жатпайды?",
+                answers: ["Талдауды жеңілдету", "Есте сақтауды арттыру", "Ақпаратты бұрмалау", "Шешім қабылдауды жылдамдату"],
+                correct: 2,
+                points: 15
+            },
+            {
+                question: "Қарапайымдылық қағидасы нені білдіреді?",
+                answers: ["Көп түс қолдану", "Артық элементтерден бас тарту", "Күрделі дизайн", "Ұзақ мәтін"],
+                correct: 1,
+                points: 15
+            },
+            {
+                question: "Нақтылық қағидасы:",
+                answers: ["Әдемі ету", "Мәліметті бұрмаламау", "Тек сурет салу", "Әсерлі болу"],
+                correct: 1,
+                points: 15
+            },
+            {
+                question: "Түсініктілік қағидасы:",
+                answers: ["Ғалымдарға ғана", "Аудитория деңгейіне сай болу", "Күрделі терминдер", "Ұзын мәтін"],
+                correct: 1,
+                points: 15
+            },
+            {
+                question: "Визуализацияның НЕГІЗГІ түрі:",
+                answers: ["Әдеби", "Музыкалық", "Статистикалық", "Дыбыстық"],
+                correct: 2,
+                points: 15
+            },
+            {
+                question: "Географиялық визуализация мысалы:",
+                answers: ["Кесте", "График", "Карта", "Мәтін"],
+                correct: 2,
+                points: 15
+            },
+            {
+                question: "Уақыт бойынша өзгерісті көрсететін құрал:",
+                answers: ["Дөңгелек диаграмма", "Сызықтық график", "Кесте", "Сурет"],
+                correct: 1,
+                points: 15
+            },
+            {
+                question: "Үлесті көрсету үшін қолданылады:",
+                answers: ["Бағандық диаграмма", "Гистограмма", "Дөңгелек диаграмма", "Карта"],
+                correct: 2,
+                points: 20
+            },
+            {
+                question: "Деректердің таралуын көрсетеді:",
+                answers: ["График", "Гистограмма", "Карта", "Инфографика"],
+                correct: 1,
+                points: 20
+            },
+            {
+                question: "Инфографика дегеніміз:",
+                answers: ["Тек сурет", "Мәтін мен графикті біріктіретін визуализация", "Кесте", "Формула"],
+                correct: 1,
+                points: 20
+            },
+            {
+                question: "Инфографика қай салада жиі қолданылады?",
+                answers: ["Спорт", "Журналистика", "Ауыл шаруашылығы", "Әдебиет"],
+                correct: 1,
+                points: 20
+            },
+            {
+                question: "Интерактивті визуализация мүмкіндігі:",
+                answers: ["Басып шығару", "Масштабтау және сүзгілеу", "Тек көру", "Мәтін оқу"],
+                correct: 1,
+                points: 20
+            },
+            {
+                question: "Microsoft Excel не үшін қолданылады?",
+                answers: ["Фото өңдеу", "Қарапайым диаграммалар жасау", "Видео монтаж", "Ойын жасау"],
+                correct: 1,
+                points: 20
+            },
+            {
+                question: "Power BI қандай салаға арналған?",
+                answers: ["Білім беру", "Бизнес-аналитика", "Медицина", "Спорт"],
+                correct: 1,
+                points: 20
+            },
+            {
+                question: "Tableau бағдарламасының ерекшелігі:",
+                answers: ["Мәтін теру", "Кәсіби визуализация", "Сурет салу", "Аудио жазу"],
+                correct: 1,
+                points: 20
+            },
+            {
+                question: "Google Data Studio (Looker Studio):",
+                answers: ["Офлайн жұмыс", "Онлайн есептер жасау", "Видео өңдеу", "Код жазу"],
+                correct: 1,
+                points: 20
+            },
+            {
+                question: "Python визуализацияда не үшін қолданылады?",
+                answers: ["Ойын", "Ғылыми визуализация", "Дизайн", "Музыка"],
+                correct: 1,
+                points: 20
+            },
+            {
+                question: "Ақпаратты визуализациялау қолданылмайтын сала:",
+                answers: ["Бизнес", "Медицина", "Ас дайындау", "Білім беру"],
+                correct: 2,
+                points: 20
+            },
+            {
+                question: "Визуализацияның артықшылығы:",
+                answers: ["Қиын түсіну", "Тез қабылдау", "Ақпаратты жасыру", "Ұзақ оқу"],
+                correct: 1,
+                points: 20
+            },
+            {
+                question: "Визуализацияның шектеуі:",
+                answers: ["Түсінікті болуы", "Ақпаратты бұрмалау қаупі", "Көрнекі болуы", "Қысқа болуы"],
+                correct: 1,
+                points: 20
+            },
+            {
+                question: "Дұрыс таңдалған визуализация:",
+                answers: ["Ақпаратты жасырады", "Ақпараттың маңызын ашады", "Шатастырады", "Мағынасыз етеді"],
+                correct: 1,
+                points: 20
+            }
+        ];
+
+        // Игровые переменные
+        let gameState = {
+            remainingBoxes: 30,
+            score: 0,
+            correctAnswers: 0,
+            totalTime: 0,
+            openedBoxes: [],
+            currentQuestion: null,
+            timer: null,
+            timeLeft: 15,
+            questions: [...questions]
+        };
+
+        // Генерация звёзд на фоне
+        function createStars() {
+            const starsContainer = document.getElementById('stars');
+            for (let i = 0; i < 200; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                star.style.width = Math.random() * 3 + 'px';
+                star.style.height = star.style.width;
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 100 + '%';
+                star.style.opacity = Math.random() * 0.7 + 0.3;
+                star.style.animationDelay = Math.random() * 3 + 's';
+                starsContainer.appendChild(star);
+            }
+        }
+
+        // Инициализация игры
+        function initGame() {
+            createStars();
+            createBoxes();
+            updateStats();
+            shuffleArray(gameState.questions);
+        }
+
+        // Создание коробок
+        function createBoxes() {
+            const boxesGrid = document.getElementById('boxesGrid');
+            boxesGrid.innerHTML = '';
+            
+            for (let i = 1; i <= 30; i++) {
+                const box = document.createElement('div');
+                box.className = 'box';
+                if (gameState.openedBoxes.includes(i)) {
+                    box.classList.add('opened');
+                }
+                box.innerHTML = `<div class="box-number">${i}</div>`;
+                box.onclick = () => openBox(i);
+                boxesGrid.appendChild(box);
+            }
+        }
+
+        // Открытие коробки
+        function openBox(boxNumber) {
+            if (gameState.openedBoxes.includes(boxNumber)) {
+                return;
+            }
+
+            const box = document.querySelector(`.box:nth-child(${boxNumber})`);
+            box.classList.add('box-opening');
+            
+            gameState.openedBoxes.push(boxNumber);
+            
+            const questionIndex = Math.floor(Math.random() * gameState.questions.length);
+            gameState.currentQuestion = {
+                ...gameState.questions[questionIndex],
+                boxNumber: boxNumber
+            };
+            
+            gameState.questions.splice(questionIndex, 1);
+            
+            setTimeout(() => {
+                box.classList.add('opened');
+                box.classList.remove('box-opening');
+                showQuestionScreen();
+            }, 500);
+        }
+
+        // Показать экран вопроса
+        function showQuestionScreen() {
+            document.getElementById('mainScreen').style.display = 'none';
+            document.getElementById('questionScreen').style.display = 'block';
+            
+            const question = gameState.currentQuestion;
+            document.getElementById('boxNumber').textContent = question.boxNumber;
+            document.getElementById('questionText').textContent = question.question;
+            
+            const answersGrid = document.getElementById('answersGrid');
+            answersGrid.innerHTML = '';
+            
+            question.answers.forEach((answer, index) => {
+                const button = document.createElement('button');
+                button.className = 'answer-btn';
+                button.textContent = answer;
+                button.onclick = () => selectAnswer(index);
+                answersGrid.appendChild(button);
+            });
+            
+            gameState.timeLeft = 15;
+            document.getElementById('timer').textContent = gameState.timeLeft;
+            document.getElementById('timer').classList.remove('warning');
+            
+            clearInterval(gameState.timer);
+            gameState.timer = setInterval(updateTimer, 1000);
+            
+            document.getElementById('nextBtn').style.display = 'none';
+            
+            const hintBtn = document.getElementById('hintBtn');
+            hintBtn.disabled = false;
+            hintBtn.style.opacity = '1';
+            hintBtn.innerHTML = '💡 Көмек';
+        }
+
+        // Обновление таймера
+        function updateTimer() {
+            gameState.timeLeft--;
+            gameState.totalTime++;
+            document.getElementById('timer').textContent = gameState.timeLeft;
+            
+            if (gameState.timeLeft <= 5) {
+                document.getElementById('timer').classList.add('warning');
+            }
+            
+            if (gameState.timeLeft <= 0) {
+                timeUp();
+            }
+        }
+
+        // Время вышло
+        function timeUp() {
+            clearInterval(gameState.timer);
+            const question = gameState.currentQuestion;
+            
+            const buttons = document.querySelectorAll('.answer-btn');
+            buttons.forEach((button, index) => {
+                button.disabled = true;
+                if (index === question.correct) {
+                    button.classList.add('correct');
+                }
+            });
+            
+            gameState.score = Math.max(-50, gameState.score - 5);
+            updateStats();
+            
+            document.getElementById('nextBtn').style.display = 'block';
+            createConfetti(false);
+        }
+
+        // Выбор ответа
+        function selectAnswer(answerIndex) {
+            clearInterval(gameState.timer);
+            const question = gameState.currentQuestion;
+            const buttons = document.querySelectorAll('.answer-btn');
+            
+            buttons.forEach(button => button.disabled = true);
+            
+            buttons.forEach((button, index) => {
+                if (index === question.correct) {
+                    button.classList.add('correct');
+                } else if (index === answerIndex && index !== question.correct) {
+                    button.classList.add('wrong');
+                }
+            });
+            
+            if (answerIndex === question.correct) {
+                gameState.score += question.points + Math.floor(gameState.timeLeft);
+                gameState.correctAnswers++;
+                createConfetti(true);
+            } else {
+                gameState.score = Math.max(-50, gameState.score - 5);
+                createConfetti(false);
+            }
+            
+            updateStats();
+            document.getElementById('nextBtn').style.display = 'block';
+        }
+
+        // Подсказка
+        function useHint() {
+            const hintBtn = document.getElementById('hintBtn');
+            const question = gameState.currentQuestion;
+            const buttons = document.querySelectorAll('.answer-btn');
+            
+            if (!question || buttons.length === 0 || hintBtn.disabled) {
+                return;
+            }
+            
+            const wrongAnswers = [];
+            buttons.forEach((button, index) => {
+                if (index !== question.correct && !button.classList.contains('hidden')) {
+                    wrongAnswers.push(index);
+                }
+            });
+            
+            const answersToHide = Math.min(2, wrongAnswers.length);
+            
+            for (let i = 0; i < answersToHide; i++) {
+                const index = wrongAnswers[i];
+                buttons[index].classList.add('hidden');
+            }
+            
+            hintBtn.disabled = true;
+            hintBtn.style.opacity = '0.5';
+            hintBtn.innerHTML = '💡 Қолданылды';
+            
+            gameState.score = Math.max(-50, gameState.score - 10);
+            updateStats();
+            
+            playHintSound();
+        }
+
+        // Звук подсказки
+        function playHintSound() {
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.value = 400;
+                oscillator.type = 'sine';
+                
+                gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.5);
+            } catch (e) {
+                console.log("Аудио не поддерживается");
+            }
+        }
+
+        // Следующий вопрос
+        function nextQuestion() {
+            gameState.remainingBoxes--;
+            updateStats();
+            
+            if (gameState.remainingBoxes <= 0) {
+                showResults();
+                return;
+            }
+            
+            document.getElementById('questionScreen').style.display = 'none';
+            document.getElementById('mainScreen').style.display = 'block';
+            createBoxes();
+        }
+
+        // Показать результаты
+        function showResults() {
+            document.getElementById('questionScreen').style.display = 'none';
+            document.getElementById('resultsScreen').style.display = 'block';
+            
+            const accuracy = Math.round((gameState.correctAnswers / 30) * 100);
+            
+            document.getElementById('finalScore').textContent = gameState.score;
+            document.getElementById('totalCorrect').textContent = gameState.correctAnswers;
+            document.getElementById('accuracy').textContent = accuracy + '%';
+            document.getElementById('totalTime').textContent = gameState.totalTime + 'с';
+            
+            const trophyIcon = document.getElementById('trophyIcon');
+            if (accuracy >= 90) {
+                trophyIcon.textContent = '🏆';
+                trophyIcon.style.filter = 'drop-shadow(0 0 30px gold)';
+            } else if (accuracy >= 70) {
+                trophyIcon.textContent = '🥇';
+            } else if (accuracy >= 50) {
+                trophyIcon.textContent = '🥈';
+            } else {
+                trophyIcon.textContent = '🥉';
+            }
+            
+            createConfetti(true, 200);
+        }
+
+        // Обновление статистики
+        function updateStats() {
+            document.getElementById('remainingBoxes').textContent = gameState.remainingBoxes;
+            document.getElementById('currentScore').textContent = gameState.score;
+            document.getElementById('correctAnswers').textContent = gameState.correctAnswers;
+        }
+
+        // Создание конфетти
+        function createConfetti(isPositive, amount = 50) {
+            const colors = isPositive 
+                ? ['#6366f1', '#8b5cf6', '#22c55e', '#f0abfc']
+                : ['#ef4444', '#f87171', '#dc2626'];
+            
+            for (let i = 0; i < amount; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.style.left = Math.random() * 100 + 'vw';
+                confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.width = Math.random() * 15 + 5 + 'px';
+                confetti.style.height = confetti.style.width;
+                confetti.style.animation = `confettiFall ${Math.random() * 3 + 2}s linear forwards`;
+                document.body.appendChild(confetti);
+                
+                setTimeout(() => confetti.remove(), 4000);
+            }
+        }
+
+        // Перезапуск игры
+        function restartGame() {
+            gameState = {
+                remainingBoxes: 30,
+                score: 0,
+                correctAnswers: 0,
+                totalTime: 0,
+                openedBoxes: [],
+                currentQuestion: null,
+                timer: null,
+                timeLeft: 15,
+                questions: [...questions]
+            };
+            
+            shuffleArray(gameState.questions);
+            document.getElementById('resultsScreen').style.display = 'none';
+            document.getElementById('mainScreen').style.display = 'block';
+            createBoxes();
+            updateStats();
+            
+            document.getElementById('hintBtn').disabled = false;
+            document.getElementById('hintBtn').style.opacity = '1';
+            document.getElementById('hintBtn').innerHTML = '💡 Көмек';
+        }
+
+        // Вспомогательные функции
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        // Инициализация при загрузке
+        window.onload = function() {
+            initGame();
+        };
+
+        window.nextQuestion = nextQuestion;
+        window.restartGame = restartGame;
+        window.useHint = useHint;
+    </script>
+</body>
+</html>
